@@ -7,12 +7,12 @@ class ComputePipeline
 {
     /* ==================== NESTED CLASS ==================== */
   private:
-    template <typename R>
     struct Constants
     {
-        alignas(2 * sizeof(R)) glm::vec<2, R> offset = {0.0, 0.0};
-        alignas(sizeof(R)) R zoom                    = 1.0;
-        alignas(4) int maxIter                       = 100;
+        alignas(sizeof(real)) real offsetX = 0.;
+        alignas(sizeof(real)) real offsetY = 0.;
+        alignas(sizeof(real)) real zoom    = 1.;
+        alignas(4) int maxIter             = 100;
     };
 
     /* ======================== SETUP ======================= */
@@ -28,34 +28,34 @@ class ComputePipeline
 
     /* ================== PUBLIC FUNCTIONS ================== */
   public:
-    template <typename R>
-    uint32_t constantSize() const
-    {
-        return sizeof(Constants<R>);
-    }
+    void createUniformBuffer(size_t uboSize);
 
-    void updatePipeline(uint32_t pushConstantSize);
+    void createPipeline();
 
-    template <typename R>
+    void updateImageDescriptor();
+
+    void updateUBODescriptor(size_t uboSize);
+
+    void updateUniformBuffer(const FractalPtr& fractal);
+
+    void bind(VulkanQueue& computeQueue);
+
+    void readShader(const Backend::Settings& settings);
+
     void pushConstants(VulkanQueue& computeQueue, const Backend::Settings& settings)
     {
-        Constants<R> constants;
+        Constants constants;
 
-        constants.offset  = glm::vec<2, double>(settings.offsetX, settings.offsetY);
+        constants.offsetX = settings.offsetX;
+        constants.offsetY = settings.offsetY;
         constants.zoom    = settings.zoom;
         constants.maxIter = (int)settings.maxIter;
 
         auto& commandBuffer = computeQueue.getCommandBuffer();
         commandBuffer.pushConstants(
-            _pipelineLayout, vk::ShaderStageFlagBits::eCompute, 0, sizeof(Constants<R>), &constants
+            _pipelineLayout, vk::ShaderStageFlagBits::eCompute, 0, sizeof(Constants), &constants
         );
     }
-
-    void updateDescriptorSet();
-
-    void readShader(const Backend::Settings& settings);
-
-    void bind(VulkanQueue& computeQueue);
 
     /* ====================== VARIABLES ===================== */
   private:
@@ -68,6 +68,11 @@ class ComputePipeline
     vk::raii::DescriptorPool      _descriptorPool      = nullptr;
     vk::raii::DescriptorSetLayout _descriptorSetLayout = nullptr;
     vk::raii::DescriptorSet       _descriptorSet       = nullptr;
+
+    // UBO
+    vk::raii::Buffer       _buffer = nullptr;
+    vk::raii::DeviceMemory _memory = nullptr;
+    void*                  _mapped = nullptr;
 
     vk::raii::ShaderModule _shader = nullptr;
 };

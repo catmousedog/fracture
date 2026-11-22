@@ -3,6 +3,15 @@
 
 ////////////////////////////////////////////////////////////
 
+namespace
+{
+
+constexpr size_t MIN_UBO_SIZE = 1;
+
+}
+
+////////////////////////////////////////////////////////////
+
 ComputePipeline::ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImage, const Backend::Settings& settings)
     : _vulkanCore(vulkanCore),
       _vulkanImage(vulkanImage)
@@ -10,23 +19,29 @@ ComputePipeline::ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImag
     createDescriptorPool();
     createDescriptorLayout();
     createDescriptorSet();
+    createUniformBuffer(settings.fractal->uboSize());
+    updateImageDescriptor();
+    updateUBODescriptor(settings.fractal->uboSize());
     readShader(settings);
+    createPipeline();
 }
 
 ////////////////////////////////////////////////////////////
 
 void ComputePipeline::createDescriptorPool()
 {
-    vk::DescriptorPoolSize poolSize = {
-        .type            = vk::DescriptorType::eStorageImage, //
-        .descriptorCount = 2                                  //
-    };
+    // --- Pool Sizes --- //
+    std::array<vk::DescriptorPoolSize, 2> poolSizes = {{
+        {.type = vk::DescriptorType::eStorageImage, .descriptorCount = 1},
+        {.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1},
+    }};
 
+    // --- Create Descriptor Pool --- //
     vk::DescriptorPoolCreateInfo poolInfo{
         .flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
-        .maxSets       = 2,
-        .poolSizeCount = 1,
-        .pPoolSizes    = &poolSize
+        .maxSets       = 1,
+        .poolSizeCount = 2,
+        .pPoolSizes    = poolSizes.data()
     };
     _descriptorPool = _vulkanCore.getDevice().createDescriptorPool(poolInfo);
 }
@@ -35,39 +50,57 @@ void ComputePipeline::createDescriptorPool()
 
 void ComputePipeline::createDescriptorLayout()
 {
-    vk::DescriptorSetLayoutBinding bindings{
-        .binding         = 0,
-        .descriptorType  = vk::DescriptorType::eStorageImage,
-        .descriptorCount = 1,
-        .stageFlags      = vk::ShaderStageFlagBits::eCompute
+    // --- Bindings --- //
+    std::array<vk::DescriptorSetLayoutBinding, 2> bindings = {
+        {{.binding         = 0,
+          .descriptorType  = vk::DescriptorType::eStorageImage,
+          .descriptorCount = 1,
+          .stageFlags      = vk::ShaderStageFlagBits::eCompute},
+         {.binding         = 1,
+          .descriptorType  = vk::DescriptorType::eUniformBuffer,
+          .descriptorCount = 1,
+          .stageFlags      = vk::ShaderStageFlagBits::eCompute}}
     };
 
+    // --- Create Descriptor Set Layout --- //
     vk::DescriptorSetLayoutCreateInfo layoutInfo{
-        .bindingCount = 1,        //
-        .pBindings    = &bindings //
+        .bindingCount = bindings.size(), //
+        .pBindings    = bindings.data()  //
     };
-    _descriptorSetLayout = vk::raii::DescriptorSetLayout(_vulkanCore.getDevice(), layoutInfo);
+    _descriptorSetLayout = _vulkanCore.getDevice().createDescriptorSetLayout(layoutInfo);
 }
 
 ////////////////////////////////////////////////////////////
 
 void ComputePipeline::createDescriptorSet()
 {
-    std::vector<vk::DescriptorSetLayout> layouts(2, *_descriptorSetLayout);
-    vk::DescriptorSetAllocateInfo        allocInfo{
-        .descriptorPool     = _descriptorPool,
-        .descriptorSetCount = static_cast<uint32_t>(layouts.size()),
-        .pSetLayouts        = layouts.data()
+    // --- Allocate Descriptor Set --- //
+    vk::DescriptorSetAllocateInfo allocInfo{
+        .descriptorPool     = _descriptorPool,       //
+        .descriptorSetCount = 1,                     //
+        .pSetLayouts        = &*_descriptorSetLayout //
     };
     _descriptorSet = std::move(_vulkanCore.getDevice().allocateDescriptorSets(allocInfo).front());
-
-    // --- Update Allocated Descriptor --- //
-    updateDescriptorSet();
 }
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::updatePipeline(uint32_t pushConstantSize)
+void ComputePipeline::createUniformBuffer(size_t uboSize)
+{
+    uboSize = std::max(uboSize, MIN_UBO_SIZE);
+
+    std::tie(_buffer, _memory) = _vulkanCore.createBuffer(
+        uboSize,
+        vk::BufferUsageFlagBits::eUniformBuffer,
+        vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
+    );
+
+    _mapped = _memory.mapMemory(0, uboSize);
+}
+
+////////////////////////////////////////////////////////////
+
+void ComputePipeline::createPipeline()
 {
     vk::PipelineShaderStageCreateInfo compShaderStageInfo{
         .stage = vk::ShaderStageFlagBits::eCompute, .module = _shader, .pName = "compMain"
@@ -75,7 +108,7 @@ void ComputePipeline::updatePipeline(uint32_t pushConstantSize)
 
     // --- Push Constants --- //
     vk::PushConstantRange pushConstantRange{
-        .stageFlags = vk::ShaderStageFlagBits::eCompute, .offset = 0, .size = pushConstantSize
+        .stageFlags = vk::ShaderStageFlagBits::eCompute, .offset = 0, .size = sizeof(Constants)
     };
 
     /* =================== CREATE PIPELINE ================== */
@@ -97,32 +130,46 @@ void ComputePipeline::updatePipeline(uint32_t pushConstantSize)
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::updateDescriptorSet()
+void ComputePipeline::updateImageDescriptor()
 {
     vk::DescriptorImageInfo imageInfo{
-        .imageView   = _vulkanImage.getComputeImageView(), //
-        .imageLayout = vk::ImageLayout::eGeneral           //
+        .imageView = _vulkanImage.getComputeImageView(), .imageLayout = vk::ImageLayout::eGeneral
     };
-    vk::WriteDescriptorSet descriptorWrites{
+
+    vk::WriteDescriptorSet write{
         .dstSet          = _descriptorSet,
         .dstBinding      = 0,
         .descriptorCount = 1,
         .descriptorType  = vk::DescriptorType::eStorageImage,
         .pImageInfo      = &imageInfo
     };
-    _vulkanCore.getDevice().updateDescriptorSets(descriptorWrites, {});
+    _vulkanCore.getDevice().updateDescriptorSets(write, {});
 }
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::readShader(const Backend::Settings& settings)
+void ComputePipeline::updateUBODescriptor(size_t uboSize)
 {
-    string                precisionType = settings.precision.toString();
-    string                fractalName   = settings.fractal.toString();
-    string                functionName  = settings.function.toString();
-    string                filterName    = settings.filter.toString();
-    std::vector<uint32_t> code = compileComputeShader("compute", precisionType, fractalName, functionName, filterName);
-    _shader                    = _vulkanCore.createShaderModule(code);
+    uboSize = std::max(uboSize, MIN_UBO_SIZE);
+
+    vk::DescriptorBufferInfo bufferInfo{.buffer = _buffer, .offset = 0, .range = uboSize};
+
+    vk::WriteDescriptorSet write{
+        .dstSet          = _descriptorSet,
+        .dstBinding      = 1,
+        .descriptorCount = 1,
+        .descriptorType  = vk::DescriptorType::eUniformBuffer,
+        .pBufferInfo     = &bufferInfo
+    };
+    _vulkanCore.getDevice().updateDescriptorSets(write, {});
+}
+
+////////////////////////////////////////////////////////////
+
+void ComputePipeline::updateUniformBuffer(const FractalPtr& fractal)
+{
+    std::span<std::byte> mapped(static_cast<std::byte*>(_mapped), fractal->uboSize());
+    fractal->pack(mapped);
 }
 
 ////////////////////////////////////////////////////////////
@@ -134,6 +181,18 @@ void ComputePipeline::bind(VulkanQueue& computeQueue)
     // --- Bind Descriptor Set --- //
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eCompute, *_pipeline);
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, _pipelineLayout, 0, *_descriptorSet, nullptr);
+}
+
+////////////////////////////////////////////////////////////
+
+void ComputePipeline::readShader(const Backend::Settings& settings)
+{
+
+    string                fractalName  = settings.fractal->type().toString();
+    string                functionName = settings.function.toString();
+    string                filterName   = settings.filter.toString();
+    std::vector<uint32_t> code = compileComputeShader("compute", real_name(), fractalName, functionName, filterName);
+    _shader                    = _vulkanCore.createShaderModule(code);
 }
 
 ////////////////////////////////////////////////////////////

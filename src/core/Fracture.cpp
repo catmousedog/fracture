@@ -45,7 +45,7 @@ void Fracture::updateFractal(const Window::Input& input)
         {
             float iterFactor = std::pow(1.1f, input.scroll);
             _settings.maxIter *= iterFactor;
-            _settings.maxIter = std::max(_settings.maxIter, 1);
+            _settings.maxIter = std::max(_settings.maxIter, 1.f);
         }
         else
         {
@@ -67,14 +67,25 @@ void Fracture::updateFractal(const Window::Input& input)
 
 void Fracture::updateBackend()
 {
-    // Fractal type changed
-    if (_settings.fractal != _prevSettings.fractal || _settings.function != _prevSettings.function ||
-        _settings.filter != _prevSettings.filter)
+    // Fractal changed
+    if (_settings.fractal->type() != _prevSettings.fractal->type())
     {
-        _prevSettings.fractal  = _settings.fractal;
-        _prevSettings.function = _settings.function;
-        _prevSettings.filter   = _settings.filter;
+        // Fractal type changed
         _backend->changeFractal();
+    }
+    else if (_settings.fractal != _prevSettings.fractal)
+    {
+        // Fractal data changed.
+    }
+    // Function changed
+    if (_settings.function != _prevSettings.function)
+    {
+        _prevSettings.function = _settings.function;
+    }
+    // FIlter changed
+    if (_settings.filter != _prevSettings.filter)
+    {
+        _prevSettings.filter = _settings.filter;
     }
 
     // other Fractal settings changed

@@ -96,17 +96,20 @@ void UI::draw(const Backend::Stats& stats)
 
         // --- Fractal Settings --- //
         ImGui::Text("Fractal Settings");
-        enumListBox("Fractal", _settings.fractal);
+        Fractal::Type type = _settings.fractal->type();
+        enumListBox("Fractal", type);
+        _settings.fractal.set(type);
+
         ImGui::Separator();
 
         // --- Function Settings --- //
         ImGui::Text("Function Settings");
-        enumListBox("Function", _settings.function);
+        // enumListBox("Function", _settings.function);
         ImGui::Separator();
 
         // --- Filter Settings --- //
         ImGui::Text("Filter Settings");
-        enumListBox("Filter", _settings.filter);
+        // enumListBox("Filter", _settings.filter);
         ImGui::Separator();
 
         auto ns = std::chrono::nanoseconds{(long long)stats.ns};

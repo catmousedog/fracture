@@ -12,9 +12,6 @@ GPUBackend::GPUBackend(VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQ
       _vulkanQueue(vulkanQueue),
       _computePipeline(_vulkanCore, vulkanImage, _settings)
 {
-    uint32_t size = _computePipeline.constantSize<real>();
-    _computePipeline.updatePipeline(size);
-
     // timestamp properties
     _timestampPeriod       = _vulkanCore.getPhysicalDevice().getProperties().limits.timestampPeriod;
     auto     props         = _vulkanCore.getPhysicalDevice().getQueueFamilyProperties();
@@ -36,21 +33,24 @@ GPUBackend::GPUBackend(VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQ
 
 void GPUBackend::onResize()
 {
-    _computePipeline.updateDescriptorSet();
+    _computePipeline.updateImageDescriptor();
 }
 
 ////////////////////////////////////////////////////////////
 
 void GPUBackend::onFractalChange()
 {
+    _vulkanCore.waitIdle();
     _computePipeline.readShader(_settings);
-    uint32_t size = _computePipeline.constantSize<real>();
-    _computePipeline.updatePipeline(size);
+    _computePipeline.createPipeline();
+    _computePipeline.createUniformBuffer(_settings.fractal->uboSize()); // create new buffer
+    _computePipeline.updateUBODescriptor(_settings.fractal->uboSize()); // point to new buffer
+    _computePipeline.updateUniformBuffer(_settings.fractal);            // fill UBO with fractal data
 }
 
 ////////////////////////////////////////////////////////////
 
-void GPUBackend::submitJob()
+void GPUBackend::recompute()
 {
     uint32_t frameIndex = _vulkanQueue.getFrameIndex();
     uint32_t queryStart = 2 * frameIndex;
@@ -92,7 +92,7 @@ void GPUBackend::submitJob()
     );
 
     // --- Bind Pipeline --- //
-    _computePipeline.pushConstants<real>(_vulkanQueue, _settings);
+    _computePipeline.pushConstants(_vulkanQueue, _settings);
     _computePipeline.bind(_vulkanQueue);
 
     // --- Execute --- //

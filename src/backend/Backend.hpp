@@ -17,16 +17,20 @@ class Backend
     // Settings used to store the current state of the backend
     struct Settings
     {
-        FractalType fractal = FractalType::Mandelbrot;
-        real        offsetX = 0.0f, offsetY = 0.0f;
-        real        zoom    = 1.0f;
-        int         maxIter = 100;
+        Settings()                      = default;
+        Settings(const Settings& other) = default;
+
+        Settings& operator=(const Settings& other)        = default;
+        bool      operator==(const Settings& other) const = default;
+
+        FractalPtr fractal = Mandelbrot();
+        real       offsetX = 0.0f, offsetY = 0.0f;
+        real       zoom    = 1.0f;
+        float      maxIter = 100; // allow decimals internally for smooth increasing
 
         Function function = Function::Iterative;
 
         Filter filter = Filter::GrayScale;
-
-        bool operator==(const Settings& other) const = default;
     };
 
     struct Stats
@@ -61,7 +65,7 @@ class Backend
 
     virtual void onFractalChange() = 0;
 
-    virtual void submitJob() = 0;
+    virtual void recompute() = 0;
 
     /* ================= GETTERS AND SETTERS ================ */
   public:
