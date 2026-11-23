@@ -6,22 +6,22 @@
 namespace
 {
 
-constexpr size_t MIN_UBO_SIZE = 1;
+constexpr size_t UBO_MINSIZE = 1;
 
 }
 
 ////////////////////////////////////////////////////////////
 
-ComputePipeline::ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImage, const Backend::Settings& settings)
+ComputePipeline::ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImage, const Backend::State& settings)
     : _vulkanCore(vulkanCore),
       _vulkanImage(vulkanImage)
 {
     createDescriptorPool();
     createDescriptorLayout();
     createDescriptorSet();
-    createUniformBuffer(settings.fractal->uboSize());
+    createUniformBuffer(settings.fractal);
     updateImageDescriptor();
-    updateUBODescriptor(settings.fractal->uboSize());
+    updateUBODescriptor(settings.fractal);
     readShader(settings);
     createPipeline();
 }
@@ -85,9 +85,9 @@ void ComputePipeline::createDescriptorSet()
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::createUniformBuffer(size_t uboSize)
+void ComputePipeline::createUniformBuffer(const Fractal& fractal)
 {
-    uboSize = std::max(uboSize, MIN_UBO_SIZE);
+    size_t uboSize = std::max(fractal.uboBytes().size(), 1ul);
 
     std::tie(_buffer, _memory) = _vulkanCore.createBuffer(
         uboSize,
@@ -148,9 +148,9 @@ void ComputePipeline::updateImageDescriptor()
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::updateUBODescriptor(size_t uboSize)
+void ComputePipeline::updateUBODescriptor(const Fractal& fractal)
 {
-    uboSize = std::max(uboSize, MIN_UBO_SIZE);
+    size_t uboSize = std::max(fractal.uboBytes().size(), 1ul);
 
     vk::DescriptorBufferInfo bufferInfo{.buffer = _buffer, .offset = 0, .range = uboSize};
 
@@ -166,10 +166,11 @@ void ComputePipeline::updateUBODescriptor(size_t uboSize)
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::updateUniformBuffer(const FractalPtr& fractal)
+void ComputePipeline::updateUniformBuffer(const Fractal& fractal)
 {
-    std::span<std::byte> mapped(static_cast<std::byte*>(_mapped), fractal->uboSize());
-    fractal->pack(mapped);
+    auto ubo = fractal.uboBytes();
+    if (ubo.size())
+        std::memcpy(_mapped, ubo.data(), ubo.size());
 }
 
 ////////////////////////////////////////////////////////////
@@ -185,12 +186,12 @@ void ComputePipeline::bind(VulkanQueue& computeQueue)
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::readShader(const Backend::Settings& settings)
+void ComputePipeline::readShader(const Backend::State& state)
 {
 
-    string                fractalName  = settings.fractal->type().toString();
-    string                functionName = settings.function.toString();
-    string                filterName   = settings.filter.toString();
+    string                fractalName  = state.fractal.name();
+    string                functionName = state.function.toString();
+    string                filterName   = state.filter.toString();
     std::vector<uint32_t> code = compileComputeShader("compute", real_name(), fractalName, functionName, filterName);
     _shader                    = _vulkanCore.createShaderModule(code);
 }

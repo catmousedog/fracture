@@ -9,7 +9,7 @@ class GPUBackend : public Backend
 {
     /* ======================== SETUP ======================= */
   public:
-    GPUBackend(VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, Settings& settings);
+    GPUBackend(VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& settings);
 
     virtual ~GPUBackend() = default;
 

@@ -5,28 +5,22 @@
 #include "fractals/Function.hpp"
 #include "fractals/Precision.hpp"
 
-#include <glm/glm.hpp>
-
-#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
-#define VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS
-#include <vulkan/vulkan_raii.hpp>
-
 class Backend
 {
+    /* ==================== NESTED CLASS ==================== */
   public:
-    // Settings used to store the current state of the backend
-    struct Settings
+    struct State
     {
-        Settings()                      = default;
-        Settings(const Settings& other) = default;
+        State()                   = default;
+        State(const State& other) = default;
 
-        Settings& operator=(const Settings& other)        = default;
-        bool      operator==(const Settings& other) const = default;
+        State& operator=(const State& other)        = default;
+        bool   operator==(const State& other) const = default;
 
-        FractalPtr fractal = Mandelbrot();
-        real       offsetX = 0.0f, offsetY = 0.0f;
-        real       zoom    = 1.0f;
-        float      maxIter = 100; // allow decimals internally for smooth increasing
+        Fractal fractal;
+        real    offsetX = 0.0f, offsetY = 0.0f;
+        real    zoom    = 1.0f;
+        float   maxIter = 100; // allow decimals internally for smooth increasing
 
         Function function = Function::Iterative;
 
@@ -40,8 +34,8 @@ class Backend
 
     /* ======================== SETUP ======================= */
 
-    Backend(Settings& settings)
-        : _settings(settings)
+    Backend(State& state)
+        : _state(state)
     {
     }
     virtual ~Backend()                 = default;
@@ -69,15 +63,15 @@ class Backend
 
     /* ================= GETTERS AND SETTERS ================ */
   public:
-    const Settings& getSettings() const { return _settings; }
+    const State& getSettings() const { return _state; }
 
     const Stats& getStats() const { return _stats; }
 
     /* ====================== VARIABLES ===================== */
 
   protected:
-    Settings& _settings; // current settings
-    Stats     _stats;
+    State& _state; // current settings
+    Stats  _stats;
 
   private:
     bool _dirty = true;

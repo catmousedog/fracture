@@ -32,7 +32,7 @@ class Fracture
     Renderer _renderer;
 
     // backend to calculate fractal outputs
-    Backend::Settings        _settings, _prevSettings;
+    Backend::State           _state, _prevState;
     std::unique_ptr<Backend> _backend;
 
     // UI is agnostic to renderer or fractal

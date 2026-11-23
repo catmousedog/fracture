@@ -1,137 +1,95 @@
 #pragma once
 
-#include <array>
-#include <cstring>
 #include <glm/glm.hpp>
-#include <memory>
 #include <span>
+#include <variant>
 
 #include "Precision.hpp"
 
-/* ================= FRACTAL BASE CLASS ================= */
-
-struct Fractal
-{
-    struct Type
-    {
-        // plain enum uses enclosing scope Fractal::
-        enum Value : uint32_t
-        {
-            Mandelbrot,
-            BurningShip,
-            Julia
-        };
-
-        // make type non-aggregate
-        constexpr Type(Value v)
-            : value(v)
-        {
-        }
-
-        // allow implicit conversion
-        constexpr             operator Value() const { return value; }
-        constexpr std::string toString() const { return names[value]; }
-
-        Value value;
-
-        static constexpr std::array all{Mandelbrot, BurningShip, Julia};
-
-      private:
-        static constexpr std::array names{"Mandelbrot", "BurningShip", "Julia"};
-    };
-
-    virtual ~Fractal() = default;
-
-    virtual size_t                   uboSize() const { return 0; }
-    virtual void                     pack(std::span<std::byte> bytes) const { }
-    virtual std::unique_ptr<Fractal> clone() const                          = 0;
-    virtual bool                     operator==(const Fractal& other) const = 0;
-
-    virtual Type type() const = 0;
-};
-
 /* ====================== FRACTALS ====================== */
 
-struct Mandelbrot : Fractal
+struct Mandelbrot
 {
-    std::unique_ptr<Fractal> clone() const override { return std::make_unique<Mandelbrot>(*this); }
-    bool operator==(const Fractal& other) const override { return dynamic_cast<const Mandelbrot*>(&other) != nullptr; }
+    static constexpr const char* name = "Mandelbrot";
 
-    Type type() const override { return Type::Mandelbrot; }
+    bool operator==(const Mandelbrot&) const = default;
 };
 
-struct BurningShip : Fractal
+struct BurningShip
 {
-    std::unique_ptr<Fractal> clone() const override { return std::make_unique<BurningShip>(*this); }
-    bool operator==(const Fractal& other) const override { return dynamic_cast<const BurningShip*>(&other) != nullptr; }
+    static constexpr const char* name = "BurningShip";
 
-    Type type() const override { return Type::BurningShip; }
+    bool operator==(const BurningShip&) const = default;
 };
 
-struct Julia : Fractal
+struct Julia
 {
+    static constexpr const char* name = "Julia";
     struct UBO
     {
         glm::vec<2, real> c{};
-
-        bool operator==(const UBO& other) const = default;
+        bool              operator==(const UBO&) const = default;
     } ubo;
 
-    size_t                   uboSize() const override { return sizeof(UBO); }
-    void                     pack(std::span<std::byte> dst) const override { std::memcpy(dst.data(), &ubo, uboSize()); }
-    std::unique_ptr<Fractal> clone() const override { return std::make_unique<Julia>(*this); }
-    bool                     operator==(const Fractal& other) const override
-    {
-        auto julia = dynamic_cast<const Julia*>(&other);
-        return julia && ubo == julia->ubo;
-    }
-
-    Type type() const override { return Type::Julia; }
+    bool operator==(const Julia&) const = default;
 };
 
-/* ============ FRACTAL POINTER HELPER =========== */
+using FractalVariant = std::variant<Mandelbrot, BurningShip, Julia>;
 
-// Use this helper instead of a unique_ptr<Fractal>
-struct FractalPtr
+template <typename T>
+concept HasUBO = requires(T t) { t.ubo; };
+
+struct Fractal
 {
-    std::unique_ptr<Fractal> ptr;
+    /* ============= LOTS OF COMPILE TIME MAGIC ============= */
+    // This just avoids having to manually define a large table of all Variants.
+    static constexpr auto names = []<size_t... I>(std::index_sequence<I...>)
+    {
+        return std::array<const char*, sizeof...(I)>{std::variant_alternative_t<I, FractalVariant>::name...};
+    }(std::make_index_sequence<std::variant_size_v<FractalVariant>>{});
 
-    FractalPtr(const Fractal& fractal)
-        : ptr(fractal.clone())
+    // turn runtime index into a FractalVariant
+    FractalVariant variantFromIndex(size_t i)
     {
-    }
-    FractalPtr(const FractalPtr& other)
-        : ptr(other.ptr->clone())
-    {
-    }
-
-    void set(Fractal::Type type)
-    {
-        switch (type)
+        // build an array of raw function pointers (using the operator+ on a lambda)
+        static constexpr auto make = []<size_t... I>(std::index_sequence<I...>)
         {
-        case Fractal::Type::Mandelbrot:
-            ptr = std::make_unique<Mandelbrot>();
-            break;
-        case Fractal::Type::BurningShip:
-            ptr = std::make_unique<BurningShip>();
-            break;
-        case Fractal::Type::Julia:
-            ptr = std::make_unique<Julia>();
-            break;
-        }
+            return std::array<FractalVariant (*)(), sizeof...(I)>{
+                +[]() -> FractalVariant
+                {
+                    return FractalVariant{std::in_place_index<I>};
+                }...
+            };
+        }(std::make_index_sequence<std::variant_size_v<FractalVariant>>{});
+        return make[i]();
     }
+    /* ====================================================== */
 
-    FractalPtr& operator=(const FractalPtr& other)
+    size_t index() const { return fractal.index(); }
+
+    void setIndex(size_t i) { fractal = variantFromIndex(i); }
+
+    constexpr std::string name() const
     {
-        if (this == &other)
-            return *this;
-
-        ptr = other.ptr ? other.ptr->clone() : nullptr;
-
-        return *this;
+        return std::visit([](auto& f) { return f.name; }, fractal);
     }
 
-    bool           operator==(const FractalPtr& other) const { return ptr.get() == other.ptr.get(); }
-    Fractal*       operator->() { return ptr.get(); }
-    const Fractal* operator->() const { return ptr.get(); }
+    std::span<const std::byte> uboBytes() const
+    {
+        return std::visit(
+            [](const auto& f) -> std::span<const std::byte>
+            {
+                if constexpr (HasUBO<std::remove_cvref_t<decltype(f)>>)
+                    return std::as_bytes(std::span{&f.ubo, 1});
+                else
+                    return {};
+            },
+            fractal
+        );
+    }
+
+    bool operator==(const Fractal&) const = default;
+
+  private:
+    FractalVariant fractal;
 };

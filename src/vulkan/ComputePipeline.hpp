@@ -17,7 +17,7 @@ class ComputePipeline
 
     /* ======================== SETUP ======================= */
   public:
-    ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImage, const Backend::Settings& settings);
+    ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImage, const Backend::State& settings);
 
   private:
     void createDescriptorPool();
@@ -28,21 +28,21 @@ class ComputePipeline
 
     /* ================== PUBLIC FUNCTIONS ================== */
   public:
-    void createUniformBuffer(size_t uboSize);
+    void createUniformBuffer(const Fractal& fractal);
 
     void createPipeline();
 
     void updateImageDescriptor();
 
-    void updateUBODescriptor(size_t uboSize);
+    void updateUBODescriptor(const Fractal& fractal);
 
-    void updateUniformBuffer(const FractalPtr& fractal);
+    void updateUniformBuffer(const Fractal& fractal);
 
     void bind(VulkanQueue& computeQueue);
 
-    void readShader(const Backend::Settings& settings);
+    void readShader(const Backend::State& settings);
 
-    void pushConstants(VulkanQueue& computeQueue, const Backend::Settings& settings)
+    void pushConstants(VulkanQueue& computeQueue, const Backend::State& settings)
     {
         Constants constants;
 

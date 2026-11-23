@@ -7,10 +7,10 @@
 Fracture::Fracture()
     : _vulkanCore(&_window),
       _renderer(_vulkanCore, &_window),
-      _ui(_settings),
-      _backend(std::make_unique<GPUBackend>(_vulkanCore, _renderer.getImage(), _renderer.getGraphicsQueue(), _settings))
+      _ui(_state),
+      _backend(std::make_unique<GPUBackend>(_vulkanCore, _renderer.getImage(), _renderer.getGraphicsQueue(), _state))
 {
-    _prevSettings = _settings;
+    _prevState = _state;
 }
 
 ////////////////////////////////////////////////////////////
@@ -44,23 +44,23 @@ void Fracture::updateFractal(const Window::Input& input)
         if (input.ctrl)
         {
             float iterFactor = std::pow(1.1f, input.scroll);
-            _settings.maxIter *= iterFactor;
-            _settings.maxIter = std::max(_settings.maxIter, 1.f);
+            _state.maxIter *= iterFactor;
+            _state.maxIter = std::max(_state.maxIter, 1.f);
         }
         else
         {
             float zoomFactor = std::pow(1.1f, -input.scroll);
-            float oldZoom    = _settings.zoom;
+            float oldZoom    = _state.zoom;
             float newZoom    = oldZoom * zoomFactor;
 
-            _settings.offsetX += input.mouseX * (oldZoom - newZoom);
-            _settings.offsetY += input.mouseY * (oldZoom - newZoom);
-            _settings.zoom = newZoom;
+            _state.offsetX += input.mouseX * (oldZoom - newZoom);
+            _state.offsetY += input.mouseY * (oldZoom - newZoom);
+            _state.zoom = newZoom;
         }
     }
     // DRAG
-    _settings.offsetX -= input.dragX * _settings.zoom;
-    _settings.offsetY -= input.dragY * _settings.zoom;
+    _state.offsetX -= input.dragX * _state.zoom;
+    _state.offsetY -= input.dragY * _state.zoom;
 }
 
 ////////////////////////////////////////////////////////////
@@ -68,30 +68,30 @@ void Fracture::updateFractal(const Window::Input& input)
 void Fracture::updateBackend()
 {
     // Fractal changed
-    if (_settings.fractal->type() != _prevSettings.fractal->type())
+    if (_state.fractal.index() != _prevState.fractal.index())
     {
         // Fractal type changed
         _backend->changeFractal();
     }
-    else if (_settings.fractal != _prevSettings.fractal)
+    else if (_state.fractal != _prevState.fractal)
     {
         // Fractal data changed.
     }
     // Function changed
-    if (_settings.function != _prevSettings.function)
+    if (_state.function != _prevState.function)
     {
-        _prevSettings.function = _settings.function;
+        _prevState.function = _state.function;
     }
     // FIlter changed
-    if (_settings.filter != _prevSettings.filter)
+    if (_state.filter != _prevState.filter)
     {
-        _prevSettings.filter = _settings.filter;
+        _prevState.filter = _state.filter;
     }
 
     // other Fractal settings changed
-    if (_settings != _prevSettings)
+    if (_state != _prevState)
     {
-        _prevSettings = _settings;
+        _prevState = _state;
         _backend->markDirty();
     }
 }

@@ -30,11 +30,27 @@ void enumListBox(const char* label, T& current)
     }
 }
 
+template <size_t N>
+std::optional<size_t> listBox(std::array<const char*, N> labels, const char* label, size_t current)
+{
+    const float h = ImGui::GetTextLineHeightWithSpacing() * (N + 0.25f) + ImGui::GetStyle().FramePadding.y * 2.0f;
+
+    std::optional<size_t> picked;
+    if (ImGui::BeginListBox(label, ImVec2(0, h)))
+    {
+        for (size_t i = 0; i < N; ++i)
+            if (ImGui::Selectable(labels[i], i == current) && i != current)
+                picked = i;
+        ImGui::EndListBox();
+    }
+    return picked;
+}
+
 } // namespace
 
 ////////////////////////////////////////////////////////////
 
-UI::UI(Backend::Settings& settings)
+UI::UI(Backend::State& settings)
     : _settings(settings)
 {
 }
@@ -96,9 +112,9 @@ void UI::draw(const Backend::Stats& stats)
 
         // --- Fractal Settings --- //
         ImGui::Text("Fractal Settings");
-        Fractal::Type type = _settings.fractal->type();
-        enumListBox("Fractal", type);
-        _settings.fractal.set(type);
+
+        if (auto i = listBox(Fractal::names, "Fractal", _settings.fractal.index()))
+            _settings.fractal.setIndex(*i);
 
         ImGui::Separator();
 
@@ -128,7 +144,7 @@ void UI::draw(const Backend::Stats& stats)
             _settings.maxIter = maxIter;
 
         if (ImGui::Button("Reset"))
-            _settings = Backend::Settings{};
+            _settings = Backend::State{};
 
         /* ====================== UI - END ====================== */
 

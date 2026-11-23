@@ -5,7 +5,7 @@
 class UI
 {
   public:
-    UI(Backend::Settings& settings);
+    UI(Backend::State& settings);
 
     virtual ~UI() = default;
 
@@ -17,7 +17,7 @@ class UI
 
     /* ====================== VARIABLES ===================== */
   private:
-    Backend::Settings& _settings;
+    Backend::State& _settings;
 
     float _uiWidth   = 200.0f;
     bool  _collapsed = false;
