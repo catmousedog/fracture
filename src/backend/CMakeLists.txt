@@ -9,7 +9,7 @@ add_dependencies(${TARGET} shaders)
 
 target_link_libraries(${TARGET} PRIVATE
 	vulkan
-	fractals
+	flavours
 	util
 )
 

@@ -50,8 +50,8 @@ std::optional<size_t> listBox(std::array<const char*, N> labels, const char* lab
 
 ////////////////////////////////////////////////////////////
 
-UI::UI(Backend::State& settings)
-    : _settings(settings)
+UI::UI(Backend::State& state)
+    : _state(state)
 {
 }
 
@@ -113,8 +113,10 @@ void UI::draw(const Backend::Stats& stats)
         // --- Fractal Settings --- //
         ImGui::Text("Fractal Settings");
 
-        if (auto i = listBox(Fractal::names, "Fractal", _settings.fractal.index()))
-            _settings.fractal.setIndex(*i);
+        // if (auto i = listBox(Fractal::names, "Fractal", _settings.flavour.index()))
+        // _settings.flavour.setIndex(*i);
+
+        // _settings.flavour.draw();
 
         ImGui::Separator();
 
@@ -131,20 +133,17 @@ void UI::draw(const Backend::Stats& stats)
         auto ns = std::chrono::nanoseconds{(long long)stats.ns};
         ImGui::Text("Render time: %s", Time::formatTime<std::chrono::microseconds>(ns).c_str());
 
-        ImGui::DragScalar("Offset X", ImGuiDataType_Double, &_settings.offsetX, 0.01 * _settings.zoom);
-        ImGui::DragScalar("Offset Y", ImGuiDataType_Double, &_settings.offsetY, 0.01 * _settings.zoom);
+        ImGui::DragScalar("Offset X", ImGuiDataType_Double, &_state.push.offsetX, 0.01 * _state.push.zoom);
+        ImGui::DragScalar("Offset Y", ImGuiDataType_Double, &_state.push.offsetY, 0.01 * _state.push.zoom);
 
         double zMin = 1e-15, zMax = 4.0;
         ImGui::SliderScalar(
-            "Zoom", ImGuiDataType_Double, &_settings.zoom, &zMin, &zMax, "%.3e", ImGuiSliderFlags_Logarithmic
+            "Zoom", ImGuiDataType_Double, &_state.push.zoom, &zMin, &zMax, "%.3e", ImGuiSliderFlags_Logarithmic
         );
 
-        int maxIter = _settings.maxIter;
+        int maxIter = _state.push.maxIter;
         if (ImGui::InputInt("Max Iterations", &maxIter))
-            _settings.maxIter = maxIter;
-
-        if (ImGui::Button("Reset"))
-            _settings = Backend::State{};
+            _state.push.maxIter = maxIter;
 
         /* ====================== UI - END ====================== */
 

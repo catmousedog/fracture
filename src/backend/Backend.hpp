@@ -1,9 +1,7 @@
 #pragma once
 
-#include "fractals/Filter.hpp"
-#include "fractals/Fractal.hpp"
-#include "fractals/Function.hpp"
-#include "fractals/Precision.hpp"
+#include "flavours/Flavour.hpp"
+#include "flavours/PushConstants.hpp"
 
 class Backend
 {
@@ -11,20 +9,18 @@ class Backend
   public:
     struct State
     {
-        State()                   = default;
-        State(const State& other) = default;
+        State(string fractalName, string functionName, string filterName)
+            : flavours(fractalName, functionName, filterName)
+        {
+        }
+        State(const State&) = default;
 
-        State& operator=(const State& other)        = default;
-        bool   operator==(const State& other) const = default;
+        State& operator=(const State&)        = default;
+        bool   operator==(const State&) const = default;
 
-        Fractal fractal;
-        real    offsetX = 0.0f, offsetY = 0.0f;
-        real    zoom    = 1.0f;
-        float   maxIter = 100; // allow decimals internally for smooth increasing
+        Flavours flavours;
 
-        Function function = Function::Iterative;
-
-        Filter filter = Filter::GrayScale;
+        PushConstants push;
     };
 
     struct Stats
@@ -49,7 +45,7 @@ class Backend
 
     void resize();
 
-    void changeFractal();
+    void changeFlavour();
 
     void markDirty();
 
@@ -57,7 +53,7 @@ class Backend
   private:
     virtual void onResize() = 0;
 
-    virtual void onFractalChange() = 0;
+    virtual void onFlavourChange() = 0;
 
     virtual void recompute() = 0;
 

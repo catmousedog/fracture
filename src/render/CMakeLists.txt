@@ -10,7 +10,7 @@ target_link_libraries(${TARGET} PRIVATE
 	imgui
 	window
 	backend
-	fractals
+	flavours
 )
 
 LINK_SRC(${TARGET})

@@ -5,12 +5,14 @@
 
 ////////////////////////////////////////////////////////////
 
-GPUBackend::GPUBackend(VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& settings)
+GPUBackend::GPUBackend(
+    SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& settings
+)
     : Backend(settings),
       _vulkanCore(vulkanCore),
       _vulkanImage(vulkanImage),
       _vulkanQueue(vulkanQueue),
-      _computePipeline(_vulkanCore, vulkanImage, _state)
+      _computePipeline(slang, _vulkanCore, vulkanImage, _state.flavours)
 {
     // timestamp properties
     _timestampPeriod       = _vulkanCore.getPhysicalDevice().getProperties().limits.timestampPeriod;
@@ -38,14 +40,14 @@ void GPUBackend::onResize()
 
 ////////////////////////////////////////////////////////////
 
-void GPUBackend::onFractalChange()
+void GPUBackend::onFlavourChange()
 {
     _vulkanCore.waitIdle();
-    _computePipeline.readShader(_state);
+    _computePipeline.readShader(_state.flavours);
     _computePipeline.createPipeline();
-    _computePipeline.createUniformBuffer(_state.fractal); // create new buffer
-    _computePipeline.updateUBODescriptor(_state.fractal); // point to new buffer
-    _computePipeline.updateUniformBuffer(_state.fractal); // fill UBO with fractal data
+    _computePipeline.createUniformBuffer(_state.flavours); // create new buffer
+    _computePipeline.updateUBODescriptor(_state.flavours); // point to new buffer
+    _computePipeline.updateUniformBuffer(_state.flavours); // fill UBO with flavour data
 }
 
 ////////////////////////////////////////////////////////////
@@ -92,7 +94,7 @@ void GPUBackend::recompute()
     );
 
     // --- Bind Pipeline --- //
-    _computePipeline.pushConstants(_vulkanQueue, _state);
+    _computePipeline.pushConstants(_vulkanQueue, _state.push);
     _computePipeline.bind(_vulkanQueue);
 
     // --- Execute --- //

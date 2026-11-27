@@ -1,6 +1,7 @@
 #pragma once
 
 #include "backend/Backend.hpp"
+#include "slang/SlangContext.hpp"
 #include "vulkan/ComputePipeline.hpp"
 
 #include <glm/glm.hpp>
@@ -9,7 +10,9 @@ class GPUBackend : public Backend
 {
     /* ======================== SETUP ======================= */
   public:
-    GPUBackend(VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& settings);
+    GPUBackend(
+        SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& settings
+    );
 
     virtual ~GPUBackend() = default;
 
@@ -17,7 +20,7 @@ class GPUBackend : public Backend
   private:
     virtual void onResize() override;
 
-    virtual void onFractalChange() override;
+    virtual void onFlavourChange() override;
 
     virtual void recompute() override;
 

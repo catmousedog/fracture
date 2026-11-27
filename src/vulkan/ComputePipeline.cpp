@@ -1,5 +1,4 @@
 #include "ComputePipeline.hpp"
-#include "vulkan/SlangCompiler.hpp"
 
 ////////////////////////////////////////////////////////////
 
@@ -12,17 +11,20 @@ constexpr size_t UBO_MINSIZE = 1;
 
 ////////////////////////////////////////////////////////////
 
-ComputePipeline::ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImage, const Backend::State& settings)
-    : _vulkanCore(vulkanCore),
+ComputePipeline::ComputePipeline(
+    SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, Flavours& flavours
+)
+    : _slang(slang),
+      _vulkanCore(vulkanCore),
       _vulkanImage(vulkanImage)
 {
     createDescriptorPool();
     createDescriptorLayout();
     createDescriptorSet();
-    createUniformBuffer(settings.fractal);
+    createUniformBuffer(flavours);
     updateImageDescriptor();
-    updateUBODescriptor(settings.fractal);
-    readShader(settings);
+    updateUBODescriptor(flavours);
+    readShader(flavours);
     createPipeline();
 }
 
@@ -85,9 +87,9 @@ void ComputePipeline::createDescriptorSet()
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::createUniformBuffer(const Fractal& fractal)
+void ComputePipeline::createUniformBuffer(const Flavours& flavours)
 {
-    size_t uboSize = std::max(fractal.uboBytes().size(), 1ul);
+    size_t uboSize = std::max(flavours.size(), UBO_MINSIZE);
 
     std::tie(_buffer, _memory) = _vulkanCore.createBuffer(
         uboSize,
@@ -108,7 +110,7 @@ void ComputePipeline::createPipeline()
 
     // --- Push Constants --- //
     vk::PushConstantRange pushConstantRange{
-        .stageFlags = vk::ShaderStageFlagBits::eCompute, .offset = 0, .size = sizeof(Constants)
+        .stageFlags = vk::ShaderStageFlagBits::eCompute, .offset = 0, .size = sizeof(PushConstants)
     };
 
     /* =================== CREATE PIPELINE ================== */
@@ -148,9 +150,9 @@ void ComputePipeline::updateImageDescriptor()
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::updateUBODescriptor(const Fractal& fractal)
+void ComputePipeline::updateUBODescriptor(const Flavours& flavours)
 {
-    size_t uboSize = std::max(fractal.uboBytes().size(), 1ul);
+    size_t uboSize = std::max(flavours.size(), UBO_MINSIZE);
 
     vk::DescriptorBufferInfo bufferInfo{.buffer = _buffer, .offset = 0, .range = uboSize};
 
@@ -166,11 +168,11 @@ void ComputePipeline::updateUBODescriptor(const Fractal& fractal)
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::updateUniformBuffer(const Fractal& fractal)
+void ComputePipeline::updateUniformBuffer(const Flavours& flavours)
 {
-    auto ubo = fractal.uboBytes();
-    if (ubo.size())
-        std::memcpy(_mapped, ubo.data(), ubo.size());
+    size_t size = flavours.size();
+    if (size)
+        std::span<std::byte> mapped(static_cast<std::byte*>(_mapped), size);
 }
 
 ////////////////////////////////////////////////////////////
@@ -186,14 +188,19 @@ void ComputePipeline::bind(VulkanQueue& computeQueue)
 
 ////////////////////////////////////////////////////////////
 
-void ComputePipeline::readShader(const Backend::State& state)
+void ComputePipeline::readShader(Flavours& flavours)
 {
+    vector<uint32_t> spirv = _slang.compileComputeShader(flavours);
 
-    string                fractalName  = state.fractal.name();
-    string                functionName = state.function.toString();
-    string                filterName   = state.filter.toString();
-    std::vector<uint32_t> code = compileComputeShader("compute", real_name(), fractalName, functionName, filterName);
-    _shader                    = _vulkanCore.createShaderModule(code);
+    _shader = _vulkanCore.createShaderModule(spirv);
+}
+
+////////////////////////////////////////////////////////////
+
+void ComputePipeline::pushConstants(VulkanQueue& computeQueue, const PushConstants& push)
+{
+    auto& commandBuffer = computeQueue.getCommandBuffer();
+    commandBuffer.pushConstants(_pipelineLayout, vk::ShaderStageFlagBits::eCompute, 0, sizeof(PushConstants), &push);
 }
 
 ////////////////////////////////////////////////////////////

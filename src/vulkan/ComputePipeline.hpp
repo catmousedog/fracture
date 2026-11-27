@@ -1,23 +1,15 @@
 #pragma once
 
 #include "backend/Backend.hpp"
+#include "flavours/PushConstants.hpp"
+#include "slang/SlangContext.hpp"
 #include "vulkan/VulkanImage.hpp"
 
 class ComputePipeline
 {
-    /* ==================== NESTED CLASS ==================== */
-  private:
-    struct Constants
-    {
-        alignas(sizeof(real)) real offsetX = 0.;
-        alignas(sizeof(real)) real offsetY = 0.;
-        alignas(sizeof(real)) real zoom    = 1.;
-        alignas(4) int maxIter             = 100;
-    };
-
     /* ======================== SETUP ======================= */
   public:
-    ComputePipeline(VulkanCore& vulkanCore, VulkanImage& vulkanImage, const Backend::State& settings);
+    ComputePipeline(SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, Flavours& flavours);
 
   private:
     void createDescriptorPool();
@@ -28,39 +20,27 @@ class ComputePipeline
 
     /* ================== PUBLIC FUNCTIONS ================== */
   public:
-    void createUniformBuffer(const Fractal& fractal);
+    void createUniformBuffer(const Flavours& flavours);
 
     void createPipeline();
 
     void updateImageDescriptor();
 
-    void updateUBODescriptor(const Fractal& fractal);
+    void updateUBODescriptor(const Flavours& flavours);
 
-    void updateUniformBuffer(const Fractal& fractal);
+    void updateUniformBuffer(const Flavours& flavours);
 
     void bind(VulkanQueue& computeQueue);
 
-    void readShader(const Backend::State& settings);
+    void readShader(Flavours& flavours);
 
-    void pushConstants(VulkanQueue& computeQueue, const Backend::State& settings)
-    {
-        Constants constants;
-
-        constants.offsetX = settings.offsetX;
-        constants.offsetY = settings.offsetY;
-        constants.zoom    = settings.zoom;
-        constants.maxIter = (int)settings.maxIter;
-
-        auto& commandBuffer = computeQueue.getCommandBuffer();
-        commandBuffer.pushConstants(
-            _pipelineLayout, vk::ShaderStageFlagBits::eCompute, 0, sizeof(Constants), &constants
-        );
-    }
+    void pushConstants(VulkanQueue& computeQueue, const PushConstants& push);
 
     /* ====================== VARIABLES ===================== */
   private:
-    VulkanCore&  _vulkanCore;
-    VulkanImage& _vulkanImage;
+    SlangContext& _slang;
+    VulkanCore&   _vulkanCore;
+    VulkanImage&  _vulkanImage;
 
     vk::raii::PipelineLayout _pipelineLayout = nullptr;
     vk::raii::Pipeline       _pipeline       = nullptr;

@@ -3,6 +3,7 @@
 #include "backend/Backend.hpp"
 #include "render/Renderer.hpp"
 #include "render/UI.hpp"
+#include "slang/SlangContext.hpp"
 #include "window/Window.hpp"
 
 class Fracture
@@ -15,26 +16,35 @@ class Fracture
 
     void mainLoop();
 
+    void discover();
+
     /* ================== HELPER FUNCTIONS ================== */
   private:
-    void updateFractal(const Window::Input& input);
+    void consumeInput(const Window::Input& input);
 
-    void updateBackend();
+    void updateFlavours();
 
     /* ====================== VARIABLES ===================== */
   private:
+    // discovered names in the shader dir
+    vector<string> _fractalNames;
+    vector<string> _functionNames;
+    vector<string> _filterNames;
+
     // window that will use GLFW implementation
     Window _window;
+
+    SlangContext _slang;
 
     VulkanCore _vulkanCore;
 
     // renderer that will use Vulkan implementation
     Renderer _renderer;
 
-    // backend to calculate fractal outputs
+    // backend to calculate flavour outputs
     Backend::State           _state, _prevState;
     std::unique_ptr<Backend> _backend;
 
-    // UI is agnostic to renderer or fractal
+    // UI is agnostic to renderer or flavour
     UI _ui;
 };

@@ -7,11 +7,11 @@ add_library(${TARGET}
 
 target_link_libraries(${TARGET} PRIVATE
 	Vulkan::Vulkan
-	slang::slang
 	glm
 	imgui
 	window
-	fractals
+	flavours
+	slang
 )
 target_include_directories(${TARGET} PRIVATE
     ${Vulkan_INCLUDE_DIRS}

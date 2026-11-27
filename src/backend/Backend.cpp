@@ -22,9 +22,9 @@ void Backend::resize()
 ////////////////////////////////////////////////////////////
 
 // update this behaviour. Make it better. Also look in Fracture
-void Backend::changeFractal()
+void Backend::changeFlavour()
 {
-    onFractalChange();
+    onFlavourChange();
     _dirty = true;
 }
 
