@@ -7,6 +7,7 @@ add_library(${TARGET} STATIC
 
 target_link_libraries(${TARGET} PRIVATE
 	util
+	imgui
 )
 
 

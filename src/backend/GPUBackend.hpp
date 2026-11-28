@@ -22,6 +22,8 @@ class GPUBackend : public Backend
 
     virtual void onFlavourChange() override;
 
+    virtual void onFlavourUpdate() override;
+
     virtual void recompute() override;
 
     /* ====================== VARIABLES ===================== */

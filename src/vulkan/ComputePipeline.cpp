@@ -21,10 +21,10 @@ ComputePipeline::ComputePipeline(
     createDescriptorPool();
     createDescriptorLayout();
     createDescriptorSet();
+    readShader(flavours); // slang reflection UBO size
     createUniformBuffer(flavours);
     updateImageDescriptor();
     updateUBODescriptor(flavours);
-    readShader(flavours);
     createPipeline();
 }
 
@@ -89,7 +89,7 @@ void ComputePipeline::createDescriptorSet()
 
 void ComputePipeline::createUniformBuffer(const Flavours& flavours)
 {
-    size_t uboSize = std::max(flavours.size(), UBO_MINSIZE);
+    size_t uboSize = std::max(flavours.size, UBO_MINSIZE);
 
     std::tie(_buffer, _memory) = _vulkanCore.createBuffer(
         uboSize,
@@ -152,7 +152,7 @@ void ComputePipeline::updateImageDescriptor()
 
 void ComputePipeline::updateUBODescriptor(const Flavours& flavours)
 {
-    size_t uboSize = std::max(flavours.size(), UBO_MINSIZE);
+    size_t uboSize = std::max(flavours.size, UBO_MINSIZE);
 
     vk::DescriptorBufferInfo bufferInfo{.buffer = _buffer, .offset = 0, .range = uboSize};
 
@@ -170,9 +170,9 @@ void ComputePipeline::updateUBODescriptor(const Flavours& flavours)
 
 void ComputePipeline::updateUniformBuffer(const Flavours& flavours)
 {
-    size_t size = flavours.size();
+    size_t size = flavours.size;
     if (size)
-        std::span<std::byte> mapped(static_cast<std::byte*>(_mapped), size);
+        flavours.write(std::span<std::byte>(static_cast<std::byte*>(_mapped), size));
 }
 
 ////////////////////////////////////////////////////////////

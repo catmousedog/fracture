@@ -11,8 +11,8 @@ RWTexture2D<float4> outputImage;
 ConstantBuffer<Flavours> flavours;
 
 struct FractalPushConstants {
-	Real2 center; // point in complex plane the view is centered on
-    Real zoom;    // scale factor
+	real2 center; // point in complex plane the view is centered on
+    real zoom;    // scale factor
     float maxIter;  // iterations before convergence
 };
 
@@ -34,7 +34,7 @@ void compMain(uint3 id : SV_DispatchThreadID)
 	// sub-image coordinates -> (x, y) = ([-aspect, aspect], [-1, 1])
     float2 uv = (float2(id.xy) + 0.5) / float2(width, height) * 2.0 - 1.0;
     uv.x *= float(width) / float(height);
-	Real2 c = pc.center + Real2(uv) * pc.zoom;
+	real2 c = pc.center + real2(uv) * pc.zoom;
 
 	Orbit o = flavours.fractal.iterate(c, pc.maxIter);
 	float f = flavours.function.apply(o, pc.maxIter);

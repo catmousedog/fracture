@@ -112,11 +112,25 @@ void UI::draw(const Backend::Stats& stats)
 
         // --- Fractal Settings --- //
         ImGui::Text("Fractal Settings");
+        auto& fractal = _state.flavours.fractal;
 
-        // if (auto i = listBox(Fractal::names, "Fractal", _settings.flavour.index()))
-        // _settings.flavour.setIndex(*i);
+        /* ====================== TEMP WIP ====================== */
+        auto components = [](auto& v)
+        {
+            if constexpr (std::is_same_v<std::decay_t<decltype(v)>, real>)
+                return std::span<real>(&v, 1);
+            else
+                return std::span<real>(&v.x, 2);
+        };
 
-        // _settings.flavour.draw();
+        for (auto& field : fractal.fields)
+            std::visit(
+                [&](auto& w, auto& v) { w.draw(field.name.c_str(), components(v)); }, field.widget, field.variant
+            );
+        /* ====================================================== */
+
+        // for (auto& field : fractal.fields)
+        // std::visit([&](auto& w) { w.draw(field.name,); }, field.widget);
 
         ImGui::Separator();
 

@@ -2,18 +2,20 @@
 #ifndef REAL
 #define REAL float
 #endif
-typealias Real  = REAL;
-typealias Real2 = vector<Real, 2>;
+typealias real  = REAL;
+typealias real2 = vector<real, 2>;
 
 struct Orbit {
 	int iter;    // iterations to escape
-	Real2 z;     // z after escape
+	real2 z;     // z after escape
 }
 
-static const Real bailout = 65536;
+static const real bailout = 65536;
+
+/* ===================== INTERFACES ===================== */
 
 interface IFractal {
-	Orbit iterate(Real2 c, int maxIter);
+	Orbit iterate(real2 c, int maxIter);
 }
 
 interface IFunction {
@@ -23,3 +25,14 @@ interface IFunction {
 interface IFilter {
 	float4 shade(float iter);
 }
+
+/* ==================== UI COMPONENTS =================== */
+
+[__AttributeUsage(_AttributeTargets.Var)]
+struct SliderAttribute { real min; real max; };
+
+[__AttributeUsage(_AttributeTargets.Var)]
+struct DragAttribute { real speed; };
+
+[__AttributeUsage(_AttributeTargets.Var)]
+struct MouseAttribute { };

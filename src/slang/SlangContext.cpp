@@ -1,5 +1,6 @@
 #include "SlangContext.hpp"
 
+#include "flavours/Widgets.hpp"
 #include "util/Basics.hpp"
 #include "util/Log.hpp"
 
@@ -36,55 +37,23 @@ constexpr Flavour::Field::Variant convert(slang::TypeReflection* type)
     {
     case slang::TypeReflection::Kind::Scalar:
         return real{};
+    case slang::TypeReflection::Kind::Vector:
+
+        switch (type->getElementCount())
+        {
+        case 2:
+            return glm::vec<2, real>{};
+        }
+
+        break;
     default:
-        FATAL("slang reflection could not be converted to SlangData");
+        break;
     }
+
+    FATAL("slang reflection could not be converted to SlangData");
 }
 
 ////////////////////////////////////////////////////////////
-
-void fillFlavour(slang::VariableLayoutReflection* slangFlavour, Flavour& flavour)
-{
-    auto* slangFlavourLayout = slangFlavour->getTypeLayout();
-
-    // for each fields of the flavour (UBO)
-    for (uint32_t j = 0; j < slangFlavourLayout->getFieldCount(); j++)
-    {
-        auto* slangField       = slangFlavourLayout->getFieldByIndex(j);
-        auto* slangFieldLayout = slangField->getTypeLayout();
-
-        // copy default values from the shader
-        ComPtr<ISlangBlob> def;
-        slangField->getVariable()->getDefaultValueBlob(def.writeRef());
-        if (def)
-        {
-            // parse from slang API to Flavour::Field
-            Flavour::Field flavourField{
-                .name    = slangFieldLayout->getName(),
-                .offset  = slangField->getOffset(),
-                .variant = convert(slangFieldLayout->getType())
-            };
-
-            // copy memory into variant and do size check
-            std::visit(
-                [&def, &slangFlavour, &slangField](auto& sf)
-                {
-                    if (def->getBufferSize() != sizeof(sf))
-                        FATAL(
-                            "SlangField does not match buffer size for: {} : {}",
-                            slangFlavour->getName(),
-                            slangField->getName()
-                        );
-
-                    std::memcpy(&sf, def->getBufferPointer(), sizeof(sf));
-                },
-                flavourField.variant
-            );
-
-            flavour.fields.push_back(flavourField);
-        }
-    }
-}
 
 } // namespace
 
@@ -171,8 +140,7 @@ vector<u_int32_t> SlangContext::compileComputeShader(Flavours& flavours)
             continue;
 
         auto* constantBuffer = var->getTypeLayout()->getElementTypeLayout(); // ConstantBuffer<Flavours>
-        // out.uboSize          = constantBuffer->getSize();
-        // out.uboData.resize(out.uboSize);
+        flavours.size        = constantBuffer->getSize();                    // total UBO size
 
         // for each flavour: fractal, function, filter
         for (unsigned k = 0; k < constantBuffer->getFieldCount(); k++)
@@ -197,6 +165,82 @@ vector<u_int32_t> SlangContext::compileComputeShader(Flavours& flavours)
     linked->getEntryPointCode(0, 0, spirv.writeRef(), diag.writeRef());
     auto* p = (const uint32_t*)spirv->getBufferPointer();
     return {p, p + spirv->getBufferSize() / 4};
+}
+
+////////////////////////////////////////////////////////////
+
+void SlangContext::fillFlavour(slang::VariableLayoutReflection* slangFlavour, Flavour& flavour)
+{
+    auto* slangFlavourType = slangFlavour->getTypeLayout();
+    flavour.offset         = slangFlavour->getOffset();   // offset within Flavours
+    flavour.size           = slangFlavourType->getSize(); // size of Flavour
+
+    // for each fields of the flavour (UBO)
+    flavour.fields.clear();
+    for (uint32_t j = 0; j < slangFlavourType->getFieldCount(); j++)
+    {
+        auto* slangField       = slangFlavourType->getFieldByIndex(j);
+        auto* slangFieldLayout = slangField->getTypeLayout();
+
+        // copy default values from the shader
+        ComPtr<ISlangBlob> def;
+        slangField->getVariable()->getDefaultValueBlob(def.writeRef());
+        if (!def)
+        {
+            FATAL(
+                "SlangField does not have a default value for : {} : {}", slangFlavour->getName(), slangField->getName()
+            );
+        }
+
+        // parse from slang API to Flavour::Field
+        Flavour::Field flavourField{
+            .name    = slangField->getName(),
+            .offset  = slangField->getOffset(), // offset within Flavour::Field
+            .variant = convert(slangFieldLayout->getType())
+        };
+
+        // copy memory into variant and do size check
+        std::visit(
+            [&](auto& sf)
+            {
+                if (def->getBufferSize() != sizeof(sf)) // size of Flavour::Field
+                    FATAL(
+                        "SlangField does not match buffer size for: {} : {}",
+                        slangFlavour->getName(),
+                        slangField->getName()
+                    );
+
+                std::memcpy(&sf, def->getBufferPointer(), sizeof(sf));
+            },
+            flavourField.variant
+        );
+
+        // store widget attribute
+        slang::VariableReflection* var = slangField->getVariable();
+        if (auto* a = var->findUserAttributeByName(_impl->global, "Slider"))
+        {
+            float min, max;
+            a->getArgumentValueFloat(0, &min);
+            a->getArgumentValueFloat(1, &max);
+            flavourField.widget = widgets::Slider{.min = min, .max = max};
+        }
+        else if (var->findUserAttributeByName(_impl->global, "Drag"))
+        {
+            flavourField.widget = widgets::Drag{};
+        }
+        else if (var->findUserAttributeByName(_impl->global, "Mouse"))
+        {
+            flavourField.widget = widgets::Mouse{};
+        }
+        else
+        {
+            // WIP Don't error here since empty UBO would also fail here?
+            Log::error("Unrecognized attribute in slang reflection: {}", var->getName());
+        }
+
+        // store Field in Flavour
+        flavour.fields.push_back(flavourField);
+    }
 }
 
 ////////////////////////////////////////////////////////////

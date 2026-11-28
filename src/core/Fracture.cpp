@@ -31,7 +31,7 @@ vector<string> listShaders(const std::filesystem::path& dir)
 Fracture::Fracture()
     : _vulkanCore(&_window),
       _renderer(_vulkanCore, &_window),
-      _state("mandelbrot", "iterative", "grayscale"),
+      _state("julia", "iterative", "grayscale"),
       _prevState(_state),
       _backend(
           std::make_unique<GPUBackend>(_slang, _vulkanCore, _renderer.getImage(), _renderer.getGraphicsQueue(), _state)
@@ -126,7 +126,7 @@ void Fracture::updateFlavours()
     else if (frac != pfrac || func != pfunc || filt != pfilt)
     {
         _prevState = _state;
-        _backend->markDirty();
+        _backend->updateFlavour();
     }
 }
 

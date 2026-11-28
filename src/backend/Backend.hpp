@@ -47,6 +47,8 @@ class Backend
 
     void changeFlavour();
 
+    void updateFlavour();
+
     void markDirty();
 
     /* ================== HELPER FUNCTIONS ================= */
@@ -54,6 +56,8 @@ class Backend
     virtual void onResize() = 0;
 
     virtual void onFlavourChange() = 0;
+
+    virtual void onFlavourUpdate() = 0;
 
     virtual void recompute() = 0;
 

@@ -21,10 +21,17 @@ void Backend::resize()
 
 ////////////////////////////////////////////////////////////
 
-// update this behaviour. Make it better. Also look in Fracture
 void Backend::changeFlavour()
 {
     onFlavourChange();
+    _dirty = true;
+}
+
+////////////////////////////////////////////////////////////
+
+void Backend::updateFlavour()
+{
+    onFlavourUpdate();
     _dirty = true;
 }
 

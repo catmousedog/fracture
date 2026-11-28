@@ -6,6 +6,13 @@
 #include <glm/glm.hpp>
 #include <memory>
 
+namespace slang
+{
+
+struct VariableLayoutReflection;
+
+}
+
 class SlangContext
 {
   public:
@@ -15,6 +22,8 @@ class SlangContext
     vector<uint32_t> compileComputeShader(Flavours& flavours);
 
   private:
+    void fillFlavour(slang::VariableLayoutReflection* slangFlavour, Flavour& flavour);
+
     struct Impl;
     std::unique_ptr<Impl> _impl;
 };

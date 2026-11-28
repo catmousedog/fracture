@@ -52,6 +52,13 @@ void GPUBackend::onFlavourChange()
 
 ////////////////////////////////////////////////////////////
 
+void GPUBackend::onFlavourUpdate()
+{
+    _computePipeline.updateUniformBuffer(_state.flavours); // fill UBO with flavour data
+}
+
+////////////////////////////////////////////////////////////
+
 void GPUBackend::recompute()
 {
     uint32_t frameIndex = _vulkanQueue.getFrameIndex();
