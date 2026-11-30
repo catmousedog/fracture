@@ -581,7 +581,7 @@ uint32_t VulkanCore::findMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags
 
 ////////////////////////////////////////////////////////////
 
-vk::raii::ShaderModule VulkanCore::createShaderModule(std::span<uint32_t> code) const
+vk::raii::ShaderModule VulkanCore::createShaderModule(span<uint32_t> code) const
 {
     vk::ShaderModuleCreateInfo shaderModuleInfo{.codeSize = code.size() * sizeof(uint32_t), .pCode = code.data()};
 

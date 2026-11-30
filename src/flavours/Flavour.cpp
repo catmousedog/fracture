@@ -4,7 +4,7 @@
 
 ////////////////////////////////////////////////////////////
 
-void Flavour::write(std::span<std::byte> dst) const
+void Flavour::write(span<std::byte> dst) const
 {
     for (const Field& field : fields)
     {
@@ -20,7 +20,7 @@ void Flavour::write(std::span<std::byte> dst) const
 
 ////////////////////////////////////////////////////////////
 
-void Flavours::write(std::span<std::byte> dst) const
+void Flavours::write(span<std::byte> dst) const
 {
     fractal.write(dst.subspan(fractal.offset, fractal.size));
     function.write(dst.subspan(function.offset, function.size));

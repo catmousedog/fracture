@@ -6,9 +6,9 @@
 ////////////////////////////////////////////////////////////
 
 GPUBackend::GPUBackend(
-    SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& settings
+    SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& state
 )
-    : Backend(settings),
+    : Backend(state),
       _vulkanCore(vulkanCore),
       _vulkanImage(vulkanImage),
       _vulkanQueue(vulkanQueue),

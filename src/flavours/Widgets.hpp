@@ -2,33 +2,44 @@
 
 #include "util/Basics.hpp"
 
-#include <span>
 #include <variant>
 
 namespace widgets
 {
 
+/* ==================== SLANG ATTRIBUTES =================== */
+
 struct Slider
 {
     real min, max;
 
-    bool draw(const char* label, std::span<real> v);
-
     bool operator==(const Slider&) const = default;
 };
+
 struct Drag
 {
-    real speed;
+    enum Scaling
+    {
+        Fixed = 0,
+        Zoom  = 1
+    } scaling;
 
-    bool draw(const char* label, std::span<real> v);
+    real speed;
 
     bool operator==(const Drag&) const = default;
 };
 struct Mouse
 {
-    bool draw(const char* label, std::span<real> v);
+    enum Modifier
+    {
+        Shift = 0,
+        Alt   = 1,
+        Ctrl  = 2
+    } mod;
 
     bool operator==(const Mouse&) const = default;
+
+    bool enabled = true;
 };
 
 }; // namespace widgets

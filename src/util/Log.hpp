@@ -4,10 +4,9 @@
 #include <print>
 #include <source_location>
 #include <stdexcept>
-#include <string>
-#include <string_view>
 
-#include "Time.hpp"
+#include "util/Basics.hpp"
+#include "util/Time.hpp"
 
 namespace Log
 {
@@ -26,27 +25,27 @@ inline std::atomic<Level> level = Level::Debug;
 namespace Color
 {
 
-constexpr std::string_view Reset = "\033[0m";
-constexpr std::string_view Bold  = "\033[1m";
-constexpr std::string_view Dim   = "\033[2m";
+constexpr string_view Reset = "\033[0m";
+constexpr string_view Bold  = "\033[1m";
+constexpr string_view Dim   = "\033[2m";
 
 // Foreground
-constexpr std::string_view Red     = "\033[31m";
-constexpr std::string_view Green   = "\033[32m";
-constexpr std::string_view Yellow  = "\033[33m";
-constexpr std::string_view Blue    = "\033[34m";
-constexpr std::string_view Magenta = "\033[35m";
-constexpr std::string_view Cyan    = "\033[36m";
-constexpr std::string_view White   = "\033[37m";
+constexpr string_view Red     = "\033[31m";
+constexpr string_view Green   = "\033[32m";
+constexpr string_view Yellow  = "\033[33m";
+constexpr string_view Blue    = "\033[34m";
+constexpr string_view Magenta = "\033[35m";
+constexpr string_view Cyan    = "\033[36m";
+constexpr string_view White   = "\033[37m";
 
 // Bright foreground
-constexpr std::string_view BrightRed     = "\033[91m";
-constexpr std::string_view BrightGreen   = "\033[92m";
-constexpr std::string_view BrightYellow  = "\033[93m";
-constexpr std::string_view BrightBlue    = "\033[94m";
-constexpr std::string_view BrightMagenta = "\033[95m";
-constexpr std::string_view BrightCyan    = "\033[96m";
-constexpr std::string_view BrightWhite   = "\033[97m";
+constexpr string_view BrightRed     = "\033[91m";
+constexpr string_view BrightGreen   = "\033[92m";
+constexpr string_view BrightYellow  = "\033[93m";
+constexpr string_view BrightBlue    = "\033[94m";
+constexpr string_view BrightMagenta = "\033[95m";
+constexpr string_view BrightCyan    = "\033[96m";
+constexpr string_view BrightWhite   = "\033[97m";
 
 } // namespace Color
 
@@ -55,9 +54,9 @@ namespace detail
 
 struct Style
 {
-    std::string_view tag; // padded to 8 characters
-    std::string_view tagColor;
-    std::string_view textColor;
+    string_view tag; // padded to 8 characters
+    string_view tagColor;
+    string_view textColor;
 };
 
 constexpr Style InfoStyle  = {"[INFO]  ", Color::BrightWhite, Color::White};
@@ -71,7 +70,7 @@ inline bool enabled(Level msgLevel)
     return msgLevel >= level;
 }
 
-inline void write(const Style& style, std::string_view msg)
+inline void write(const Style& style, string_view msg)
 {
     std::println(
         "{}[{}] {}{}{}{}{}",
@@ -86,7 +85,7 @@ inline void write(const Style& style, std::string_view msg)
     );
 }
 
-inline void write_t(const Style& style, int indent, std::string_view msg)
+inline void write_t(const Style& style, int indent, string_view msg)
 {
     std::println(
         "{}[{}] {}{}{}{}",

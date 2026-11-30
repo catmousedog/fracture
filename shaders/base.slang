@@ -31,8 +31,10 @@ interface IFilter {
 [__AttributeUsage(_AttributeTargets.Var)]
 struct SliderAttribute { real min; real max; };
 
+enum DragScaling { Fixed = 0, Zoom = 1 }
 [__AttributeUsage(_AttributeTargets.Var)]
-struct DragAttribute { real speed; };
+struct DragAttribute { real speed; DragScaling scale; };
 
+enum MouseModifier { Shift = 0, Alt = 1, Ctrl = 2 }
 [__AttributeUsage(_AttributeTargets.Var)]
-struct MouseAttribute { };
+struct MouseAttribute { MouseModifier mod; };

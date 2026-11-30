@@ -42,7 +42,7 @@ class Fracture
     Renderer _renderer;
 
     // backend to calculate flavour outputs
-    Backend::State           _state, _prevState;
+    State                    _state, _prevState;
     std::unique_ptr<Backend> _backend;
 
     // UI is agnostic to renderer or flavour

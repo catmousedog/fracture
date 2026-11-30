@@ -1,7 +1,6 @@
 #pragma once
 
-#include "backend/Backend.hpp"
-#include "flavours/PushConstants.hpp"
+#include "core/PushConstants.hpp"
 #include "slang/SlangContext.hpp"
 #include "vulkan/VulkanImage.hpp"
 

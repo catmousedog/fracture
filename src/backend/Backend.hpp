@@ -1,28 +1,11 @@
 #pragma once
 
-#include "flavours/Flavour.hpp"
-#include "flavours/PushConstants.hpp"
+#include "core/State.hpp"
 
 class Backend
 {
     /* ==================== NESTED CLASS ==================== */
   public:
-    struct State
-    {
-        State(string fractalName, string functionName, string filterName)
-            : flavours(fractalName, functionName, filterName)
-        {
-        }
-        State(const State&) = default;
-
-        State& operator=(const State&)        = default;
-        bool   operator==(const State&) const = default;
-
-        Flavours flavours;
-
-        PushConstants push;
-    };
-
     struct Stats
     {
         double ns = 0; // nanoseconds of previous compute
@@ -30,10 +13,7 @@ class Backend
 
     /* ======================== SETUP ======================= */
 
-    Backend(State& state)
-        : _state(state)
-    {
-    }
+    Backend(State& state);
     virtual ~Backend()                 = default;
     Backend(const Backend&)            = delete;
     Backend(Backend&&)                 = delete;

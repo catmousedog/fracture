@@ -42,7 +42,7 @@ constexpr Flavour::Field::Variant convert(slang::TypeReflection* type)
         switch (type->getElementCount())
         {
         case 2:
-            return glm::vec<2, real>{};
+            return real2{};
         }
 
         break;
@@ -136,7 +136,7 @@ vector<u_int32_t> SlangContext::compileComputeShader(Flavours& flavours)
     for (unsigned i = 0; i < layout->getParameterCount(); i++)
     {
         slang::VariableLayoutReflection* var = layout->getParameterByIndex(i);
-        if (std::string_view(var->getName()) != "flavours") // hard coded name in compute.slang
+        if (string_view(var->getName()) != "flavours") // hard coded name in compute.slang
             continue;
 
         auto* constantBuffer = var->getTypeLayout()->getElementTypeLayout(); // ConstantBuffer<Flavours>
@@ -147,7 +147,7 @@ vector<u_int32_t> SlangContext::compileComputeShader(Flavours& flavours)
         {
             auto* slangFlavour = constantBuffer->getFieldByIndex(k);
 
-            std::string_view flavourName = slangFlavour->getName();
+            string_view flavourName = slangFlavour->getName();
 
             if (flavourName == "fractal")
                 fillFlavour(slangFlavour, flavours.fractal);

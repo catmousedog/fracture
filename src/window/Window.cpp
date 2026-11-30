@@ -6,7 +6,6 @@
 #include <vulkan/vulkan_raii.hpp>
 
 #include <GLFW/glfw3.h>
-#include <string_view>
 
 ////////////////////////////////////////////////////////////
 
@@ -92,7 +91,7 @@ void Window::keyCallback(GLFWwindow* glfwWindow, int key, int scancode, int acti
     if (action == GLFW_PRESS)
     {
         const char* name = glfwGetKeyName(key, scancode);
-        if (name && std::string_view(name) == "w" && (mods & GLFW_MOD_CONTROL))
+        if (name && string_view(name) == "w" && (mods & GLFW_MOD_CONTROL))
             glfwSetWindowShouldClose(glfwWindow, GLFW_TRUE);
     }
 }

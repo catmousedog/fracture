@@ -5,19 +5,21 @@
 class UI
 {
   public:
-    UI(Backend::State& state);
+    UI(State& state);
 
     virtual ~UI() = default;
 
-    /* ================== PUBLIC FUNCTIONS ================== */
+  private:
+    template <typename W>
+    void drawWidget(W& w, Flavour::Field& field);
+
   public:
     void draw(const Backend::Stats& stats);
 
     bool captureMouse() const;
 
-    /* ====================== VARIABLES ===================== */
   private:
-    Backend::State& _state;
+    State& _state;
 
     float _uiWidth   = 200.0f;
     bool  _collapsed = false;

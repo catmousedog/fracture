@@ -172,7 +172,7 @@ void ComputePipeline::updateUniformBuffer(const Flavours& flavours)
 {
     size_t size = flavours.size;
     if (size)
-        flavours.write(std::span<std::byte>(static_cast<std::byte*>(_mapped), size));
+        flavours.write(span<std::byte>(static_cast<std::byte*>(_mapped), size));
 }
 
 ////////////////////////////////////////////////////////////

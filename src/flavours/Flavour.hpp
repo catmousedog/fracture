@@ -4,21 +4,19 @@
 #include "util/Basics.hpp"
 
 #include <glm/glm.hpp>
-#include <span>
 #include <variant>
 
 struct Flavour
 {
     struct Field
     {
-        typedef std::variant<real, glm::vec<2, real>> Variant;
+        typedef std::variant<real, real2> Variant;
 
         string  name;
         size_t  offset = 0;
         Variant variant;
         Widget  widget;
-
-        bool operator==(const Field&) const = default;
+        bool    operator==(const Field&) const = default;
     };
 
     string        name;
@@ -27,7 +25,7 @@ struct Flavour
 
     bool operator==(const Flavour&) const = default;
 
-    void write(std::span<std::byte> dst) const;
+    void write(span<std::byte> dst) const;
 };
 
 struct Flavours
@@ -44,5 +42,5 @@ struct Flavours
 
     bool operator==(const Flavours&) const = default;
 
-    void write(std::span<std::byte> dst) const;
+    void write(span<std::byte> dst) const;
 };

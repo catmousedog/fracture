@@ -2,7 +2,7 @@ import base;
 
 export struct Fractal : IFractal {
 
-    [Mouse] real2 c = real2(-0.8, 0.156);
+    [Mouse(MouseModifier.Alt)] [Drag(0.01, DragScaling.Zoom)] real2 c = real2(-0.8, 0.156);
 
     Orbit iterate(real2 z0, int maxIter) {
         real2 z = z0;  int i;

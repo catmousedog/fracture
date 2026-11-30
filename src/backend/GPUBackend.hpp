@@ -11,7 +11,7 @@ class GPUBackend : public Backend
     /* ======================== SETUP ======================= */
   public:
     GPUBackend(
-        SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& settings
+        SlangContext& slang, VulkanCore& vulkanCore, VulkanImage& vulkanImage, VulkanQueue& vulkanQueue, State& state
     );
 
     virtual ~GPUBackend() = default;

@@ -16,43 +16,83 @@ constexpr ImVec4 bgColor            = ImVec4(.1f, .1f, .2f, .5f);
 constexpr ImVec4 bgColorFocused     = ImVec4(.1f, .1f, .2f, 1.f);
 constexpr ImVec4 bgColorHighlight   = ImVec4(.2f, .2f, .3f, 1.f);
 
-template <typename T>
-void enumListBox(const char* label, T& current)
-{
-    const float h =
-        ImGui::GetTextLineHeightWithSpacing() * (T::all.size() + 0.25f) + ImGui::GetStyle().FramePadding.y * 2.0f;
-    if (ImGui::BeginListBox(label, ImVec2(0, h)))
-    {
-        for (T t : T::all)
-            if (ImGui::Selectable(t.toString().data(), t == current))
-                current = t;
-        ImGui::EndListBox();
-    }
-}
+constexpr ImGuiDataType ImGuiDataType_Real = std::is_same_v<real, double> ? ImGuiDataType_Double : ImGuiDataType_Float;
 
-template <size_t N>
-std::optional<size_t> listBox(std::array<const char*, N> labels, const char* label, size_t current)
+ImGuiKey toImGui(widgets::Mouse::Modifier m)
 {
-    const float h = ImGui::GetTextLineHeightWithSpacing() * (N + 0.25f) + ImGui::GetStyle().FramePadding.y * 2.0f;
-
-    std::optional<size_t> picked;
-    if (ImGui::BeginListBox(label, ImVec2(0, h)))
+    switch (m)
     {
-        for (size_t i = 0; i < N; ++i)
-            if (ImGui::Selectable(labels[i], i == current) && i != current)
-                picked = i;
-        ImGui::EndListBox();
+    case widgets::Mouse::Shift:
+        return ImGuiMod_Shift;
+    case widgets::Mouse::Alt:
+        return ImGuiMod_Alt;
+    case widgets::Mouse::Ctrl:
+        return ImGuiMod_Ctrl;
     }
-    return picked;
 }
 
 } // namespace
 
 ////////////////////////////////////////////////////////////
 
-UI::UI(Backend::State& state)
+UI::UI(State& state)
     : _state(state)
 {
+}
+
+////////////////////////////////////////////////////////////
+
+template <>
+void UI::drawWidget(widgets::Slider& slider, Flavour::Field& field)
+{
+    std::visit(
+        [&](auto& v)
+        {
+            ImGui::SliderScalar(
+                field.name.c_str(), ImGuiDataType_Real, &v, &slider.min, &slider.max
+            ); // DOES NOT WORK IF VARIANT IS real2 (I think)
+        },
+        field.variant
+    );
+}
+
+////////////////////////////////////////////////////////////
+
+template <>
+void UI::drawWidget(widgets::Drag& drag, Flavour::Field& field)
+{
+    real s;
+    switch (drag.scaling)
+    {
+    case widgets::Drag::Scaling::Fixed:
+        s = drag.speed;
+    case widgets::Drag::Scaling::Zoom:
+        s = drag.speed * _state.push.zoom;
+    }
+
+    std::visit(
+        [&](auto& v)
+        {
+            ImGui::DragScalar(
+                field.name.c_str(), ImGuiDataType_Real, &v, float(s)
+            ); // DOES NOT WORK IF VARIANT IS real2 (I think)
+        },
+        field.variant
+    );
+
+    return;
+}
+
+////////////////////////////////////////////////////////////
+
+template <>
+void UI::drawWidget(widgets::Mouse& mouse, Flavour::Field& field)
+{
+    ImGui::Checkbox(field.name.c_str(), &mouse.enabled);
+    if (mouse.enabled && ImGui::IsKeyDown(toImGui(mouse.mod)) && !ImGui::GetIO().WantCaptureMouse)
+    {
+        // write the complex-plane cursor into vals
+    }
 }
 
 ////////////////////////////////////////////////////////////
@@ -115,18 +155,18 @@ void UI::draw(const Backend::Stats& stats)
         auto& fractal = _state.flavours.fractal;
 
         /* ====================== TEMP WIP ====================== */
-        auto components = [](auto& v)
-        {
-            if constexpr (std::is_same_v<std::decay_t<decltype(v)>, real>)
-                return std::span<real>(&v, 1);
-            else
-                return std::span<real>(&v.x, 2);
-        };
+        // auto components = [](auto& v)
+        // {
+        //     if constexpr (std::is_same_v<std::decay_t<decltype(v)>, real>)
+        //         return span<real>(&v, 1);
+        //     else
+        //         return span<real>(&v.x, 2);
+        // };
 
         for (auto& field : fractal.fields)
-            std::visit(
-                [&](auto& w, auto& v) { w.draw(field.name.c_str(), components(v)); }, field.widget, field.variant
-            );
+        {
+            std::visit([&](auto& w, auto& v) { drawWidget(w, field); }, field.widget, field.variant);
+        }
         /* ====================================================== */
 
         // for (auto& field : fractal.fields)
