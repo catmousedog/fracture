@@ -4,23 +4,25 @@
 #include "util/Basics.hpp"
 
 #include <glm/glm.hpp>
-#include <variant>
+
+// same typedef as imgui.h
+typedef int ImGuiDataType;
 
 struct Flavour
 {
     struct Field
     {
-        typedef std::variant<real, real2> Variant;
-
-        string  name;
-        size_t  offset = 0;
-        Variant variant;
-        Widget  widget;
-        bool    operator==(const Field&) const = default;
+        string            name;
+        ImGuiDataType     type   = 0;
+        size_t            offset = 0;
+        size_t            dim    = 0;
+        vector<std::byte> data;
+        vector<Widget>    widgets;
+        bool              operator==(const Field&) const = default;
     };
 
     string        name;
-    size_t        offset = 0, size = 0;
+    size_t        offset = 0, size = 0; // per flavour offset and size
     vector<Field> fields;
 
     bool operator==(const Flavour&) const = default;
@@ -30,7 +32,7 @@ struct Flavour
 
 struct Flavours
 {
-    size_t  size = 0;
+    size_t  size = 0; // total ubo size
     Flavour fractal, function, filter;
 
     Flavours(string fractalName, string functionName, string filterName)

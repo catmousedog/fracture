@@ -16,8 +16,6 @@ constexpr ImVec4 bgColor            = ImVec4(.1f, .1f, .2f, .5f);
 constexpr ImVec4 bgColorFocused     = ImVec4(.1f, .1f, .2f, 1.f);
 constexpr ImVec4 bgColorHighlight   = ImVec4(.2f, .2f, .3f, 1.f);
 
-constexpr ImGuiDataType ImGuiDataType_Real = std::is_same_v<real, double> ? ImGuiDataType_Double : ImGuiDataType_Float;
-
 ImGuiKey toImGui(widgets::Mouse::Modifier m)
 {
     switch (m)
@@ -45,15 +43,7 @@ UI::UI(State& state)
 template <>
 void UI::drawWidget(widgets::Slider& slider, Flavour::Field& field)
 {
-    std::visit(
-        [&](auto& v)
-        {
-            ImGui::SliderScalar(
-                field.name.c_str(), ImGuiDataType_Real, &v, &slider.min, &slider.max
-            ); // DOES NOT WORK IF VARIANT IS real2 (I think)
-        },
-        field.variant
-    );
+    ImGui::SliderScalarN(field.name.c_str(), field.type, field.data.data(), int(field.dim), &slider.min, &slider.max);
 }
 
 ////////////////////////////////////////////////////////////
@@ -70,15 +60,7 @@ void UI::drawWidget(widgets::Drag& drag, Flavour::Field& field)
         s = drag.speed * _state.push.zoom;
     }
 
-    std::visit(
-        [&](auto& v)
-        {
-            ImGui::DragScalar(
-                field.name.c_str(), ImGuiDataType_Real, &v, float(s)
-            ); // DOES NOT WORK IF VARIANT IS real2 (I think)
-        },
-        field.variant
-    );
+    ImGui::DragScalarN(field.name.c_str(), field.type, field.data.data(), int(field.dim), float(s));
 
     return;
 }
@@ -155,17 +137,12 @@ void UI::draw(const Backend::Stats& stats)
         auto& fractal = _state.flavours.fractal;
 
         /* ====================== TEMP WIP ====================== */
-        // auto components = [](auto& v)
-        // {
-        //     if constexpr (std::is_same_v<std::decay_t<decltype(v)>, real>)
-        //         return span<real>(&v, 1);
-        //     else
-        //         return span<real>(&v.x, 2);
-        // };
-
         for (auto& field : fractal.fields)
         {
-            std::visit([&](auto& w, auto& v) { drawWidget(w, field); }, field.widget, field.variant);
+            for (auto& widget : field.widgets)
+            {
+                std::visit([&](auto& w) { drawWidget(w, field); }, widget);
+            }
         }
         /* ====================================================== */
 

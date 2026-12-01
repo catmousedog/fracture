@@ -4,6 +4,8 @@
 #include "util/Basics.hpp"
 #include "util/Log.hpp"
 
+#include "imgui.h"
+
 #include <slang-com-ptr.h>
 #include <slang.h>
 
@@ -31,26 +33,22 @@ constexpr const char* real_name()
 
 ////////////////////////////////////////////////////////////
 
-constexpr Flavour::Field::Variant convert(slang::TypeReflection* type)
+ImGuiDataType convert(slang::TypeReflection::ScalarType type)
 {
-    switch (type->getKind())
+    using enum slang::TypeReflection::ScalarType;
+    switch (type)
     {
-    case slang::TypeReflection::Kind::Scalar:
-        return real{};
-    case slang::TypeReflection::Kind::Vector:
-
-        switch (type->getElementCount())
-        {
-        case 2:
-            return real2{};
-        }
-
-        break;
+    case Int32:
+        return ImGuiDataType_S32;
+    case UInt32:
+        return ImGuiDataType_U32;
+    case Float32:
+        return ImGuiDataType_Float;
+    case Float64:
+        return ImGuiDataType_Double;
     default:
-        break;
+        FATAL("unsupported scalar type: {}", int(type));
     }
-
-    FATAL("slang reflection could not be converted to SlangData");
 }
 
 ////////////////////////////////////////////////////////////
@@ -192,50 +190,56 @@ void SlangContext::fillFlavour(slang::VariableLayoutReflection* slangFlavour, Fl
             );
         }
 
-        // parse from slang API to Flavour::Field
+        // slang API reflection
+        const auto kind = slangFieldLayout->getKind();
+        if (kind != slang::TypeReflection::Kind::Scalar && kind != slang::TypeReflection::Kind::Vector)
+            FATAL("{} must be a scalar or vector", slangField->getName());
+
+        const size_t size = slangFieldLayout->getSize();
+        if (def->getBufferSize() != size)
+            FATAL("default value size mismatch: {}", slangField->getName());
+
+        // parse from slang to Flavour::Field
         Flavour::Field flavourField{
             .name    = slangField->getName(),
-            .offset  = slangField->getOffset(), // offset within Flavour::Field
-            .variant = convert(slangFieldLayout->getType())
+            .type    = convert(slangFieldLayout->getScalarType()),
+            .offset  = slangField->getOffset(),
+            .dim     = slangFieldLayout->getColumnCount(), // scalar: 1, vector: N
+            .data    = vector<std::byte>(size),            // allocate, zero-filled
+            .widgets = {},
         };
 
         // copy memory into variant and do size check
-        std::visit(
-            [&](auto& sf)
-            {
-                if (def->getBufferSize() != sizeof(sf)) // size of Flavour::Field
-                    FATAL(
-                        "SlangField does not match buffer size for: {} : {}",
-                        slangFlavour->getName(),
-                        slangField->getName()
-                    );
+        std::memcpy(flavourField.data.data(), def->getBufferPointer(), size);
 
-                std::memcpy(&sf, def->getBufferPointer(), sizeof(sf));
-            },
-            flavourField.variant
-        );
-
-        // store widget attribute
+        // create widgets from slang attributes
         slang::VariableReflection* var = slangField->getVariable();
-        if (auto* a = var->findUserAttributeByName(_impl->global, "Slider"))
+        for (unsigned a = 0; a < var->getUserAttributeCount(); a++)
         {
-            float min, max;
-            a->getArgumentValueFloat(0, &min);
-            a->getArgumentValueFloat(1, &max);
-            flavourField.widget = widgets::Slider{.min = min, .max = max};
-        }
-        else if (var->findUserAttributeByName(_impl->global, "Drag"))
-        {
-            flavourField.widget = widgets::Drag{};
-        }
-        else if (var->findUserAttributeByName(_impl->global, "Mouse"))
-        {
-            flavourField.widget = widgets::Mouse{};
-        }
-        else
-        {
-            // WIP Don't error here since empty UBO would also fail here?
-            Log::error("Unrecognized attribute in slang reflection: {}", var->getName());
+            auto*       attr = var->getUserAttributeByIndex(a);
+            string_view name = attr->getName();
+
+            if (name == "Slider")
+            {
+                float min, max;
+                attr->getArgumentValueFloat(0, &min);
+                attr->getArgumentValueFloat(1, &max);
+                flavourField.widgets.push_back(widgets::Slider{.min = min, .max = max});
+            }
+            else if (name == "Drag")
+            {
+                float speed;
+                int   scaling;
+                attr->getArgumentValueFloat(0, &speed);
+                attr->getArgumentValueInt(1, &scaling);
+                flavourField.widgets.push_back(
+                    widgets::Drag{.scaling = widgets::Drag::Scaling(scaling), .speed = speed}
+                );
+            }
+            else if (name == "Mouse")
+            {
+                flavourField.widgets.push_back(widgets::Mouse{});
+            }
         }
 
         // store Field in Flavour

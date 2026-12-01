@@ -7,15 +7,7 @@
 void Flavour::write(span<std::byte> dst) const
 {
     for (const Field& field : fields)
-    {
-        std::visit(
-            [&](const auto& v)
-            {
-                std::memcpy(dst.data() + field.offset, &v, sizeof(v)); //
-            },
-            field.variant
-        );
-    }
+        std::memcpy(dst.data() + field.offset, field.data.data(), field.data.size());
 }
 
 ////////////////////////////////////////////////////////////

@@ -34,12 +34,13 @@ class Fracture
     // window that will use GLFW implementation
     Window _window;
 
-    SlangContext _slang;
-
     VulkanCore _vulkanCore;
 
     // renderer that will use Vulkan implementation
     Renderer _renderer;
+
+    // used for Slang reflection
+    SlangContext _slang;
 
     // backend to calculate flavour outputs
     State                    _state, _prevState;
